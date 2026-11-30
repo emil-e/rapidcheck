@@ -44,13 +44,41 @@ struct ShowMultipleTypes<Type, Types...> {
 template <typename T>
 struct ShowType {
   static void showType(std::ostream &os) {
-#ifndef RC_DONT_USE_RTTI
+#if RC_DETAIL_HAS_RTTI
     os << detail::demangle(typeid(T).name());
 #else
     os << "[unknown type]";
-#endif // RC_DONT_USE_RTTI
+#endif // RC_DETAIL_HAS_RTTI
   }
 };
+
+#define RC_DETAIL_SHOW_PRIMITIVE_TYPE(Type)                                    \
+  template <>                                                                  \
+  struct ShowType<Type> {                                                      \
+    static void showType(std::ostream &os) { os << #Type; }                    \
+  }
+
+RC_DETAIL_SHOW_PRIMITIVE_TYPE(void);
+RC_DETAIL_SHOW_PRIMITIVE_TYPE(bool);
+RC_DETAIL_SHOW_PRIMITIVE_TYPE(char);
+RC_DETAIL_SHOW_PRIMITIVE_TYPE(signed char);
+RC_DETAIL_SHOW_PRIMITIVE_TYPE(unsigned char);
+RC_DETAIL_SHOW_PRIMITIVE_TYPE(wchar_t);
+RC_DETAIL_SHOW_PRIMITIVE_TYPE(char16_t);
+RC_DETAIL_SHOW_PRIMITIVE_TYPE(char32_t);
+RC_DETAIL_SHOW_PRIMITIVE_TYPE(short);
+RC_DETAIL_SHOW_PRIMITIVE_TYPE(unsigned short);
+RC_DETAIL_SHOW_PRIMITIVE_TYPE(int);
+RC_DETAIL_SHOW_PRIMITIVE_TYPE(unsigned int);
+RC_DETAIL_SHOW_PRIMITIVE_TYPE(long);
+RC_DETAIL_SHOW_PRIMITIVE_TYPE(unsigned long);
+RC_DETAIL_SHOW_PRIMITIVE_TYPE(long long);
+RC_DETAIL_SHOW_PRIMITIVE_TYPE(unsigned long long);
+RC_DETAIL_SHOW_PRIMITIVE_TYPE(float);
+RC_DETAIL_SHOW_PRIMITIVE_TYPE(double);
+RC_DETAIL_SHOW_PRIMITIVE_TYPE(long double);
+
+#undef RC_DETAIL_SHOW_PRIMITIVE_TYPE
 
 template <typename T>
 struct ShowType<const T> {

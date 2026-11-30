@@ -11,6 +11,30 @@
     "You need to implement RC_INTERNAL_DEPRECATED for this compiler")
 #endif
 
+#if defined(RC_DONT_USE_RTTI)
+#define RC_DETAIL_HAS_RTTI 0
+#elif defined(__clang__)
+#if __has_feature(cxx_rtti)
+#define RC_DETAIL_HAS_RTTI 1
+#else
+#define RC_DETAIL_HAS_RTTI 0
+#endif
+#elif defined(__GNUG__)
+#if defined(__GXX_RTTI)
+#define RC_DETAIL_HAS_RTTI 1
+#else
+#define RC_DETAIL_HAS_RTTI 0
+#endif
+#elif defined(_MSC_VER)
+#if defined(_CPPRTTI)
+#define RC_DETAIL_HAS_RTTI 1
+#else
+#define RC_DETAIL_HAS_RTTI 0
+#endif
+#else
+#define RC_DETAIL_HAS_RTTI 1
+#endif
+
 namespace rc {
 namespace detail {
 
