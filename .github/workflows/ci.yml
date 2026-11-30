@@ -1,0 +1,140 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux (${{ matrix.compiler }}, C++${{ matrix.cxx_std }}, RTTI=${{ matrix.rtti }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - compiler: gcc
+            cc: gcc
+            cxx: g++
+            cxx_std: "11"
+            build_type: Release
+            rtti: "ON"
+            enable_tests: "ON"
+          - compiler: gcc
+            cc: gcc
+            cxx: g++
+            cxx_std: "17"
+            build_type: Debug
+            rtti: "ON"
+            enable_tests: "ON"
+          - compiler: gcc
+            cc: gcc
+            cxx: g++
+            cxx_std: "20"
+            build_type: Release
+            rtti: "OFF"
+            enable_tests: "OFF"
+          - compiler: clang
+            cc: clang
+            cxx: clang++
+            cxx_std: "11"
+            build_type: Release
+            rtti: "ON"
+            enable_tests: "ON"
+          - compiler: clang
+            cc: clang
+            cxx: clang++
+            cxx_std: "20"
+            build_type: Release
+            rtti: "ON"
+            enable_tests: "ON"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          submodules: recursive
+
+      - name: Configure CMake
+        env:
+          CC: ${{ matrix.cc }}
+          CXX: ${{ matrix.cxx }}
+        run: >
+          cmake -S . -B build
+          -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+          -DCMAKE_CXX_STANDARD=${{ matrix.cxx_std }}
+          -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+          -DCMAKE_CXX_FLAGS="-DCATCH_CONFIG_NO_POSIX_SIGNALS"
+          -DRC_ENABLE_RTTI=${{ matrix.rtti }}
+          -DRC_ENABLE_TESTS=${{ matrix.enable_tests }}
+          -DRC_ENABLE_EXAMPLES=ON
+          -DRC_ENABLE_GTEST=${{ matrix.enable_tests }}
+          -DRC_ENABLE_GMOCK=${{ matrix.enable_tests }}
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Run tests
+        if: matrix.enable_tests == 'ON'
+        run: ctest --test-dir build --output-on-failure
+
+  macos:
+    name: macOS (AppleClang, C++${{ matrix.cxx_std }})
+    runs-on: macos-14
+    strategy:
+      fail-fast: false
+      matrix:
+        cxx_std: ["11", "17"]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          submodules: recursive
+
+      - name: Configure CMake
+        run: >
+          cmake -S . -B build
+          -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_CXX_STANDARD=${{ matrix.cxx_std }}
+          -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+          -DRC_ENABLE_TESTS=ON
+          -DRC_ENABLE_EXAMPLES=ON
+          -DRC_ENABLE_GTEST=ON
+          -DRC_ENABLE_GMOCK=ON
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Run tests
+        run: ctest --test-dir build --output-on-failure
+
+  windows:
+    name: Windows (MSVC, ${{ matrix.build_type }})
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        build_type: [Release, Debug]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          submodules: recursive
+
+      - name: Configure CMake
+        run: >
+          cmake -S . -B build
+          -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+          -DRC_ENABLE_TESTS=ON
+          -DRC_ENABLE_EXAMPLES=ON
+          -DRC_ENABLE_GTEST=ON
+          -DRC_ENABLE_GMOCK=ON
+
+      - name: Build
+        run: cmake --build build --config ${{ matrix.build_type }} --parallel
+
+      - name: Run tests
+        run: ctest --test-dir build -C ${{ matrix.build_type }} --output-on-failure
