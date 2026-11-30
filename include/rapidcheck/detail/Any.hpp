@@ -1,11 +1,13 @@
 #pragma once
 
 #include <cassert>
+#include <typeinfo>
 
-#include "rapidcheck/Traits.h"
 #include "rapidcheck/Show.h"
-#include "Utility.h"
+#include "rapidcheck/Traits.h"
+#include "rapidcheck/detail/Platform.h"
 #include "ShowType.h"
+#include "Utility.h"
 
 namespace rc {
 namespace detail {
@@ -15,9 +17,7 @@ public:
   virtual void *get() = 0;
   virtual void showType(std::ostream &os) const = 0;
   virtual void showValue(std::ostream &os) const = 0;
-#ifndef RC_DONT_USE_RTTI
-  virtual const std::type_info &typeInfo() const = 0;
-#endif // RC_DONT_USE_RTTI
+  virtual const std::type_info *typeInfo() const = 0;
   virtual ~IAnyImpl() = default;
 };
 
@@ -30,13 +30,19 @@ public:
 
   void *get() override { return &m_value; }
 
-  void showType(std::ostream &os) const override { rc::detail::showType<T>(os); }
+  void showType(std::ostream &os) const override {
+    rc::detail::showType<T>(os);
+  }
 
   void showValue(std::ostream &os) const override { show(m_value, os); }
 
-#ifndef RC_DONT_USE_RTTI
-  const std::type_info &typeInfo() const override { return typeid(T); }
-#endif // RC_DONT_USE_RTTI
+  const std::type_info *typeInfo() const override {
+#if RC_DETAIL_HAS_RTTI
+    return &typeid(T);
+#else
+    return nullptr;
+#endif // RC_DETAIL_HAS_RTTI
+  }
 
 private:
   T m_value;
@@ -53,18 +59,18 @@ Any Any::of(T &&value) {
 template <typename T>
 const T &Any::get() const {
   assert(m_impl);
-#ifndef RC_DONT_USE_RTTI
-  assert(m_impl->typeInfo() == typeid(T));
-#endif // RC_DONT_USE_RTTI
+#if RC_DETAIL_HAS_RTTI
+  assert(!m_impl->typeInfo() || (*m_impl->typeInfo() == typeid(T)));
+#endif // RC_DETAIL_HAS_RTTI
   return *static_cast<T *>(m_impl->get());
 }
 
 template <typename T>
 T &Any::get() {
   assert(m_impl);
-#ifndef RC_DONT_USE_RTTI
-  assert(m_impl->typeInfo() == typeid(T));
-#endif // RC_DONT_USE_RTTI
+#if RC_DETAIL_HAS_RTTI
+  assert(!m_impl->typeInfo() || (*m_impl->typeInfo() == typeid(T)));
+#endif // RC_DETAIL_HAS_RTTI
   return *static_cast<T *>(m_impl->get());
 }
 

@@ -1,4 +1,4 @@
-project(rapidcheck_gtest CXX)
+project(rapidcheck_gmock CXX)
 
 add_library(rapidcheck_gmock INTERFACE)
 target_link_libraries(rapidcheck_gmock INTERFACE rapidcheck)

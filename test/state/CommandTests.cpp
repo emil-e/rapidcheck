@@ -46,7 +46,11 @@ TEST_CASE("Command") {
       // now until we can maybe get some sanitizing going
       std::ostringstream os;
       SomeCommand().show(os);
+#if RC_DETAIL_HAS_RTTI
       REQUIRE(os.str().find("SomeCommand") != std::string::npos);
+#else
+      REQUIRE(os.str() == "[unknown command]");
+#endif
     }
   }
 }

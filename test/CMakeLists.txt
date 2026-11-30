@@ -93,3 +93,17 @@ target_include_directories(rapidcheck_tests PRIVATE
 add_test(
   NAME rapidcheck_tests
   COMMAND rapidcheck_tests)
+
+add_executable(rapidcheck_nortti_tests
+  NoRttiTests.cpp)
+target_link_libraries(rapidcheck_nortti_tests PRIVATE
+  rapidcheck)
+if(MSVC)
+  target_compile_options(rapidcheck_nortti_tests PRIVATE /GR-)
+else()
+  target_compile_options(rapidcheck_nortti_tests PRIVATE -fno-rtti)
+endif()
+
+add_test(
+  NAME rapidcheck_nortti_tests
+  COMMAND rapidcheck_nortti_tests)

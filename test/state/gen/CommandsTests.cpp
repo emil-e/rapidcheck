@@ -193,7 +193,11 @@ TEST_CASE("state::gen::commands") {
          RC_ASSERT(result.size() == 1U);
          std::ostringstream os;
          result.front()->show(os);
+#if RC_DETAIL_HAS_RTTI
          RC_ASSERT(os.str().find("AlwaysFail") != std::string::npos);
+#else
+         RC_ASSERT(os.str() == "[unknown command]");
+#endif
        });
 
   prop(
